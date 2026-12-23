@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NexGym — Workout Tracker</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#0d0f14',
+            bgElevated: '#141720',
+            bgNight: '#12182b',
+            bgCard: '#19213a',
+            accentViolet: '#7c3aed',
+            accentDeep: '#6d28d9',
+            accentGlow: '#8b5cf6',
+            accentCyan: '#38bdf8',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(109, 40, 217, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.10), transparent 32%),
+        linear-gradient(180deg, #0d0f14 0%, #12182b 55%, #0d0f14 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0f14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b3554;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #6d28d9;
+    }
+
+    /* Card stile Technogym con bordo sottile e luce soffusa */
+    .tg-card {
+      background: linear-gradient(155deg, rgba(25, 33, 58, 0.88) 0%, rgba(20, 23, 32, 0.94) 100%);
+      border: 1px solid rgba(139, 92, 246, 0.16);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tg-card-hover:hover {
+      transform: translateY(-2px);
+      border-color: rgba(139, 92, 246, 0.42);
+      box-shadow: 0 16px 38px rgba(109, 40, 217, 0.16);
+    }
+
+    .tg-btn-primary {
+      background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 55%, #8b5cf6 100%);
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.36);
+      transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tg-btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 8px 26px rgba(139, 92, 246, 0.48);
+    }
+    .tg-btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .tg-btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .tg-btn-ghost:hover {
+      background: rgba(124, 58, 237, 0.14);
+      border-color: rgba(139, 92, 246, 0.45);
+    }
+
+    .nav-active-desktop {
+      background: linear-gradient(90deg, rgba(124, 58, 237, 0.26) 0%, rgba(56, 189, 248, 0.08) 100%);
+      border-left: 3px solid #8b5cf6;
+      color: #f8fafc !important;
+    }
+
+    .nav-active-mobile {
+      color: #8b5cf6 !important;
+    }
+
+    /* Micro-animazione cambio vista */
+    .view-enter {
+      animation: fadeSlideUp 0.26s ease forwards;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Safe area iPhone */
+    .pb-safe {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    /* Progress ring */
+    .ring-transition {
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Input dark puliti */
+    .tg-input {
+      background: #0d0f14;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .tg-input:focus {
+      outline: none;
+      border-color: #8b5cf6;
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-purple-600/40 selection:text-white">
+
+  <!-- Contenitore toast / notifiche personalizzate (no alert) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Layout principale: Sidebar su Desktop + Contenuto + Bottom Nav su Mobile -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0d0f14]/95 border-r border-slate-800/80 z-30">
+      <div class="px-6 py-6 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-purple-600 to-sky-500 flex items-center justify-center shadow-lg shadow-violet-900/40">
+          <i data-lucide="dumbbell" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">NEX<span class="text-violet-400">GYM</span></h1>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-slate-400 mt-1">Performance</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-4 space-y-1.5" aria-label="Navigazione principale">
+        <button data-nav="dashboard" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Dashboard</span>
+        </button>
+        <button data-nav="plans" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition">
+          <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+          <span>Schede</span>
+        </button>
+        <button data-nav="analytics" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span>Monitoraggio</span>
+        </button>
+        <button data-nav="settings" class="nav-btn-desktop w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800/50 transition">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span>Impostazioni</span>
+        </button>
+      </nav>
+
+      <!-- Stato sessione attiva nella sidebar -->
+      <div id="sidebarActiveBanner" class="hidden mx-4 mb-3 p-3 rounded-xl bg-violet-950/60 border border-violet-500/40 cursor-pointer" onclick="openActiveWorkoutView()">
+        <div class="flex items-center justify-between text-xs text-violet-300 font-semibold mb-1">
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>In corso</span>
+          <span id="sidebarTimerText">00:00</span>
+        </div>
+        <p id="sidebarActiveTitle" class="text-xs text-white font-bold truncate">Scheda</p>
+      </div>
+
+      <div class="p-4 m-3 rounded-2xl bg-[#141720] border border-slate-800/80">
+        <div class="flex items-center gap-2 text-xs font-semibold text-sky-400 mb-1">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span>Memoria Locale Attiva</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Dati salvati sul browser. Pronta per Firebase Firestore.
+        </p>
+      </div>
+    </aside>
+
+    <!-- AREA CONTENUTO PRINCIPALE -->
+    <main class="flex-1 lg:pl-64 pb-24 lg:pb-10">
+      <!-- Top Header Mobile / Compatto -->
+      <header class="sticky top-0 z-20 lg:hidden bg-[#0d0f14]/88 backdrop-blur-xl border-b border-slate-800/70 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-600 to-sky-500 flex items-center justify-center">
+            <i data-lucide="dumbbell" class="w-4 h-4 text-white"></i>
+          </div>
+          <span class="text-base font-extrabold tracking-tight text-white">NEX<span class="text-violet-400">GYM</span></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mobileResumeBtn" onclick="openActiveWorkoutView()" class="hidden px-2.5 py-1.5 rounded-lg bg-violet-600/25 border border-violet-500/50 text-[11px] font-bold text-violet-200 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+            <span id="mobileResumeTime">Riprendi</span>
+          </button>
+          <span id="mobileDateBadge" class="text-[11px] font-medium text-slate-400 bg-slate-800/70 px-2.5 py-1 rounded-full">Oggi</span>
+        </div>
+      </header>
+
+      <!-- Wrapper dinamico delle viste -->
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 lg:pt-8">
+
+        <!-- ===================================================== -->
+        <!-- VISTA 1: DASHBOARD / HOME                             -->
+        <!-- ===================================================== -->
+        <section id="view-dashboard" class="app-view view-enter space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div>
+              <p id="greetingSubtitle" class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400 mb-1">Bentornato</p>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Pronto ad allenarti?</h2>
+            </div>
+            <button onclick="switchView('plans')" class="tg-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 self-start sm:self-auto">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+              <span>Scegli Scheda</span>
+            </button>
+          </div>
+
+          <!-- Metriche stile "Moves" Technogym -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="tg-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Mese</span>
+                <div class="w-8 h-8 rounded-lg bg-violet-600/20 text-violet-400 flex items-center justify-center">
+                  <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="statMonthWorkouts" class="text-2xl sm:text-3xl font-black text-white">0</span>
+                <span class="text-xs text-slate-400 font-medium">sessioni</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full mt-3 overflow-hidden">
+                <div id="statMonthBar" class="h-full bg-gradient-to-r from-violet-600 to-sky-400 rounded-full" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="tg-card rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Volume Totale</span>
+                <div class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center">
+                  <i data-lucide="weight" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="statTotalVolume" class="text-2xl sm:text-3xl font-black text-white">0</span>
+                <span class="text-xs text-slate-400 font-medium">kg</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-3">Cumulato dello storico</p>
+            </div>
+
+            <div class="tg-card rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Serie Totali</span>
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                  <i data-lucide="layers" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="statTotalSets" class="text-2xl sm:text-3xl font-black text-white">0</span>
+                <span class="text-xs text-slate-400 font-medium">set</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-3">Completate e salvate</p>
+            </div>
+
+            <div class="tg-card rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Streak</span>
+                <div class="w-8 h-8 rounded-lg bg-fuchsia-500/20 text-fuchsia-400 flex items-center justify-center">
+                  <i data-lucide="flame" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="statStreak" class="text-2xl sm:text-3xl font-black text-white">0</span>
+                <span class="text-xs text-slate-400 font-medium">sett.</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-3">Continuità settimanale</p>
+            </div>
+          </div>
+
+          <!-- Grid principale Dashboard: Card Rapida + Progress Ring + Mini Grafico -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+            <!-- Card Allenamento Consigliato / Riprendi Scheda -->
+            <div class="lg:col-span-2 tg-card rounded-3xl p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between">
+              <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-violet-600/20 blur-3xl pointer-events-none"></div>
+              <div class="relative z-10">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                  <span id="recommendedBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Consigliato
+                  </span>
+                  <span id="recommendedDuration" class="text-xs font-semibold text-slate-300 flex items-center gap-1">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-400"></i> 60 min
+                  </span>
+                </div>
+                <h3 id="recommendedTitle" class="text-xl sm:text-2xl font-extrabold text-white mb-2">Scheda A</h3>
+                <p id="recommendedFocus" class="text-sm text-slate-300 mb-5 max-w-xl">Focus muscolare e dettagli della sessione.</p>
+                <div id="recommendedExercisesPreview" class="flex flex-wrap gap-2 mb-6"></div>
+              </div>
+              <div class="relative z-10 flex flex-wrap items-center gap-3">
+                <button id="recommendedStartBtn" class="tg-btn-primary px-6 py-3 rounded-xl text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                  <span id="recommendedStartText">Avvia Allenamento</span>
+                </button>
+                <button id="recommendedOpenBtn" class="tg-btn-ghost px-4 py-3 rounded-xl text-sm font-semibold text-slate-200 flex items-center gap-2">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                  <span>Apri Scheda</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Anello Obiettivo Settimanale stile Moves -->
+            <div class="tg-card rounded-3xl p-5 sm:p-6 flex flex-col items-center justify-center text-center">
+              <p class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400 mb-4">Obiettivo Settimana</p>
+              <div class="relative w-36 h-36 flex items-center justify-center">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                  <defs>
+                    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#8b5cf6" />
+                      <stop offset="100%" stop-color="#38bdf8" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="10" />
+                  <circle id="weeklyRingCircle" class="ring-transition" cx="60" cy="60" r="50" fill="none" stroke="url(#ringGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="weeklyRingValue" class="text-3xl font-black text-white leading-none">0/4</span>
+                  <span class="text-[11px] font-medium text-slate-400 mt-1">allenamenti</span>
+                </div>
+              </div>
+              <p id="weeklyRingCaption" class="text-xs text-slate-400 mt-4">Continua così per mantenere il ritmo!</p>
+            </div>
+          </div>
+
+          <!-- Mini Grafico Volume Recente -->
+          <div class="tg-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">Andamento Volume Recente</h3>
+                <p class="text-xs text-slate-400">Ultime sessioni registrate (kg totali sollevati)</p>
+              </div>
+              <button onclick="switchView('analytics')" class="text-xs font-semibold text-violet-400 hover:text-violet-300 flex items-center gap-1">
+                <span>Vedi dettagli</span>
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="h-56 w-full">
+              <canvas id="dashboardVolumeChart"></canvas>
+            </div>
+          <div id="plansGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VISTA 2: SCHEDE DI ALLENAMENTO                        -->
+        <!-- ===================================================== -->
+        <section id="view-plans" class="app-view hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Le tue Schede</h2>
+              <p class="text-sm text-slate-400 mt-1">Apri, modifica o crea nuove schede di allenamento personalizzate.</p>
+            </div>
+            <button onclick="openPlanModal()" class="tg-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 self-start sm:self-auto">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Nuova Scheda</span>
+            </button>
+          </div>
+
+          <div id="plansGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VISTA 3: DETTAGLIO SINGOLA SCHEDA                     -->
+        <!-- ===================================================== -->
+        <section id="view-plan-detail" class="app-view hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button onclick="switchView('plans')" class="tg-btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>Tutte le schede</span>
+            </button>
+            <div class="flex items-center gap-2">
+              <button id="detailEditPlanBtn" class="tg-btn-ghost px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>Modifica</span>
+              </button>
+              <button id="detailDeletePlanBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 flex items-center gap-1.5 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Elimina</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tg-card rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-violet-400">Scheda selezionata</span>
+              <h2 id="detailPlanName" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Nome Scheda</h2>
+              <p id="detailPlanFocus" class="text-sm text-slate-300 mt-1.5">Descrizione</p>
+              <div class="flex flex-wrap items-center gap-4 mt-3 text-xs text-slate-400">
+                <span class="flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-sky-400"></i> <span id="detailPlanDuration">60</span> min stimati</span>
+                <span class="flex items-center gap-1.5"><i data-lucide="list-checks" class="w-3.5 h-3.5 text-violet-400"></i> <span id="detailPlanExerciseCount">0</span> esercizi</span>
+              </div>
+            </div>
+            <button id="detailStartWorkoutBtn" class="tg-btn-primary px-6 py-3.5 rounded-2xl text-sm font-bold text-white flex items-center justify-center gap-2 shrink-0">
+              <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+              <span>Avvia Allenamento</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-white">Esercizi della scheda</h3>
+            <button onclick="openExerciseModal()" class="tg-btn-ghost px-3.5 py-2 rounded-xl text-xs font-bold text-violet-300 border-violet-500/30 flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Aggiungi Esercizio</span>
+            </button>
+          </div>
+
+          <div id="detailExercisesList" class="space-y-3"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VISTA 4: SESSIONE ALLENAMENTO ATTIVA                  -->
+        <!-- ===================================================== -->
+        <section id="view-active-workout" class="app-view hidden space-y-5">
+          <!-- Barra superiore fissa della sessione -->
+          <div class="tg-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-violet-500/40">
+            <div>
+              <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+                <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                <span>Sessione in corso</span>
+              </div>
+              <h2 id="activeWorkoutTitle" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Allenamento</h2>
+              <div class="flex items-center gap-4 text-xs text-slate-300 mt-1.5">
+                <span class="flex items-center gap-1"><i data-lucide="timer" class="w-3.5 h-3.5 text-violet-400"></i> <span id="activeElapsedClock">00:00</span></span>
+                <span class="flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i> <span id="activeCompletedSetsCount">0/0</span> serie</span>
+                <span class="flex items-center gap-1"><i data-lucide="weight" class="w-3.5 h-3.5 text-sky-400"></i> <span id="activeLiveVolume">0</span> kg</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="cancelActiveWorkout()" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition">
+                Annulla
+              </button>
+              <button onclick="finishAndSaveWorkout()" class="tg-btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Termina e Salva</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Timer di Recupero Integrato -->
+          <div class="tg-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="w-14 h-14 rounded-2xl bg-[#0d0f14] border border-violet-500/30 flex items-center justify-center">
+                <span id="restTimerDisplay" class="text-lg font-black text-sky-400 tabular-nums">01:30</span>
+              </div>
+              <div>
+                <p class="text-sm font-bold text-white">Timer di Recupero</p>
+                <p id="restTimerStatus" class="text-xs text-slate-400">Pronto all'avvio o parte spuntando una serie</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="setRestPreset(60)" class="tg-btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300">60s</button>
+              <button onclick="setRestPreset(90)" class="tg-btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300">90s</button>
+              <button onclick="setRestPreset(120)" class="tg-btn-ghost px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300">120s</button>
+              <button id="restToggleBtn" onclick="toggleRestTimer()" class="px-4 py-2 rounded-xl text-xs font-bold bg-violet-600 hover:bg-violet-500 text-white flex items-center gap-1.5 transition">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                <span>Avvia</span>
+              </button>
+              <button onclick="resetRestTimer()" class="tg-btn-ghost p-2 rounded-xl text-slate-300" title="Reset timer">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista esercizi attivi -->
+          <div id="activeExercisesContainer" class="space-y-4"></div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VISTA 5: MONITORAGGIO & GRAFICI                       -->
+        <!-- ===================================================== -->
+        <section id="view-analytics" class="app-view hidden space-y-6">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Monitoraggio & Grafici</h2>
+            <p class="text-sm text-slate-400 mt-1">Analizza la progressione dei carichi, il volume totale e la distribuzione muscolare.</p>
+          </div>
+
+          <!-- Grafico 1: Volume Totale -->
+          <div class="tg-card rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">Andamento Volume Totale (kg)</h3>
+                <p class="text-xs text-slate-400">Somma di (serie × ripetizioni × carico) per sessione</p>
+              </div>
+              <span id="analyticsSessionsBadge" class="text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/20 px-3 py-1 rounded-full self-start sm:self-auto">0 sessioni</span>
+            </div>
+            <div class="h-64 w-full">
+              <canvas id="analyticsVolumeChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Grafico 2 & 3 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Grafico 2: Progressione Carico / 1RM -->
+            <div class="tg-card rounded-3xl p-5 sm:p-6">
+              <div class="flex flex-col gap-3 mb-4">
+                <div>
+                  <h3 class="text-base font-bold text-white">Progressione Carico per Esercizio</h3>
+                  <p class="text-xs text-slate-400">Peso massimo sollevato e stima 1RM (formula Epley)</p>
+                </div>
+                <select id="exerciseSelectChart" onchange="renderExerciseProgressChart()" class="tg-input rounded-xl px-3 py-2 text-sm w-full"></select>
+              </div>
+              <div class="h-60 w-full">
+                <canvas id="analyticsExerciseChart"></canvas>
+              </div>
+            </div>
+
+            <!-- Grafico 3: Distribuzione Muscolare -->
+            <div class="tg-card rounded-3xl p-5 sm:p-6">
+              <div class="mb-4">
+                <h3 class="text-base font-bold text-white">Serie per Gruppo Muscolare</h3>
+                <p class="text-xs text-slate-400">Bilanciamento del volume nello storico salvato</p>
+              </div>
+              <div class="h-60 w-full flex items-center justify-center">
+                <canvas id="analyticsMuscleChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Storico Allenamenti -->
+          <div class="tg-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">Storico Allenamenti</h3>
+                <p class="text-xs text-slate-400">Tocca una sessione per espandere il dettaglio degli esercizi</p>
+              </div>
+            </div>
+            <div id="historyListContainer" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VISTA 6: IMPOSTAZIONI & BACKUP                        -->
+        <!-- ===================================================== -->
+        <section id="view-settings" class="app-view hidden space-y-6">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Impostazioni & Dati</h2>
+            <p class="text-sm text-slate-400 mt-1">Gestisci il backup locale, i dati di esempio e la predisposizione cloud.</p>
+          </div>
+
+          <!-- Pannello Stato Salvataggio / Firebase -->
+          <div class="tg-card rounded-3xl p-5 sm:p-6 border-sky-500/30">
+            <div class="flex items-start gap-4">
+              <div class="w-11 h-11 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                <i data-lucide="cloud" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-white">Memoria Locale Attiva — Pronta per Firebase Cloud Firestore</h3>
+                <p class="text-sm text-slate-300 mt-1 leading-relaxed">
+                  Al momento tutte le schede, gli esercizi e lo storico sono salvati nel <code class="text-violet-300 bg-violet-950/60 px-1.5 py-0.5 rounded">localStorage</code> del browser.
+                  Il codice sorgente include un layer dati isolato (<code class="text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded">StorageAdapter</code>) già predisposto per collegare facilmente Firebase Cloud Firestore in futuro e sincronizzare PC e iPhone.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Obiettivo Settimanale -->
+          <div class="tg-card rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-white">Obiettivo allenamenti settimanali</h3>
+              <p class="text-xs text-slate-400 mt-1">Aggiorna il target visualizzato nell'anello della Dashboard.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="changeWeeklyGoal(-1)" class="tg-btn-ghost w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold">-</button>
+              <span id="settingsWeeklyGoal" class="w-12 text-center text-lg font-extrabold text-white">4</span>
+              <button onclick="changeWeeklyGoal(1)" class="tg-btn-ghost w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold">+</button>
+            </div>
+          </div>
+
+          <!-- Backup JSON -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="tg-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="download" class="w-4 h-4 text-violet-400"></i>
+                  Esporta Backup (JSON)
+                </h3>
+                <p class="text-xs text-slate-400 mt-1.5">Scarica un file JSON completo con tutte le tue schede e lo storico allenamenti.</p>
+              </div>
+              <button onclick="exportDataJSON()" class="tg-btn-primary px-4 py-2.5 rounded-xl text-sm font-bold text-white self-start">
+                Scarica Backup
+              </button>
+            </div>
+
+            <div class="tg-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div>
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                  <i data-lucide="upload" class="w-4 h-4 text-sky-400"></i>
+                  Importa Backup (JSON)
+                </h3>
+                <p class="text-xs text-slate-400 mt-1.5">Ripristina un file JSON precedentemente esportato da PC o iPhone.</p>
+              </div>
+              <label class="tg-btn-ghost px-4 py-2.5 rounded-xl text-sm font-bold text-slate-200 self-start cursor-pointer">
+                <span>Seleziona File</span>
+                <input id="importJsonInput" type="file" accept="application/json" class="hidden" onchange="importDataJSON(event)" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Reset Dati -->
+          <div class="tg-card rounded-3xl p-5 sm:p-6 border-rose-500/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-rose-400">Reset ai dati di esempio</h3>
+              <p class="text-xs text-slate-400 mt-1">Ripristina le 3 schede iniziali e lo storico fittizio precaricato.</p>
+            </div>
+            <button onclick="confirmResetDemoData()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-rose-300 bg-rose-500/15 border border-rose-500/30 hover:bg-rose-500/25 transition self-start sm:self-auto">
+              Ripristina Dati Demo
+            </button>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- BOTTOM NAVIGATION BAR (Mobile / iPhone) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0d0f14]/92 backdrop-blur-xl border-t border-slate-800/80 pb-safe" aria-label="Navigazione mobile">
+      <div class="grid grid-cols-4 h-16">
+        <button data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Home</span>
+        </button>
+        <button data-nav="plans" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+          <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+          <span>Schede</span>
+        </button>
+        <button data-nav="analytics" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span>Grafici</span>
+        </button>
+        <button data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span>Opzioni</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODALE CREA / MODIFICA SCHEDA                         -->
+  <!-- ===================================================== -->
+  <div id="planModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="tg-card rounded-3xl w-full max-w-md p-6 border-violet-500/30">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="planModalTitle" class="text-lg font-extrabold text-white">Nuova Scheda</h3>
+        <button onclick="closePlanModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="planForm" onsubmit="savePlanFromModal(event)" class="space-y-4">
+        <input type="hidden" id="planIdInput" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nome della scheda</label>
+          <input id="planNameInput" type="text" required placeholder="es. Scheda D - Upper Body" class="tg-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Descrizione / Focus muscolare</label>
+          <textarea id="planFocusInput" rows="2" placeholder="es. Forza e ipertrofia parte superiore" class="tg-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Durata stimata (minuti)</label>
+          <input id="planDurationInput" type="number" min="15" max="240" value="60" required class="tg-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closePlanModal()" class="tg-btn-ghost px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-300">Annulla</button>
+          <button type="submit" class="tg-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold text-white">Salva Scheda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODALE CREA / MODIFICA ESERCIZIO                      -->
+  <!-- ===================================================== -->
+  <div id="exerciseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="tg-card rounded-3xl w-full max-w-lg p-6 border-violet-500/30 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="exerciseModalTitle" class="text-lg font-extrabold text-white">Aggiungi Esercizio</h3>
+        <button onclick="closeExerciseModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="exerciseForm" onsubmit="saveExerciseFromModal(event)" class="space-y-4">
+        <input type="hidden" id="exerciseIdInput" />
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#0d0f14]/80 border border-slate-800">
+          <div id="exerciseModalThumb" class="w-14 h-14 rounded-xl bg-slate-900 border border-violet-500/30 flex items-center justify-center shrink-0 overflow-hidden"></div>
+          <div class="min-w-0 flex-1">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-violet-400">Anteprima Esercizio</p>
+            <p id="exerciseModalPreviewLabel" class="text-xs text-slate-300 truncate">Seleziona gruppo o digita il nome</p>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nome esercizio</label>
+          <input id="exNameInput" type="text" required placeholder="es. Panca Piana Bilanciere" oninput="updateExerciseModalThumb()" class="tg-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Gruppo muscolare</label>
+          <select id="exMuscleInput" onchange="updateExerciseModalThumb()" class="tg-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+            <option value="Cardio">Cardio</option>
+            <option value="Petto">Petto</option>
+            <option value="Dorso">Dorso</option>
+            <option value="Gambe">Gambe</option>
+            <option value="Spalle">Spalle</option>
+            <option value="Bicipiti">Bicipiti</option>
+            <option value="Tricipiti">Tricipiti</option>
+            <option value="Addome">Addome</option>
+            <option value="Mobilità">Mobilità</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Serie</label>
+            <input id="exSetsInput" type="number" min="1" max="20" value="4" required class="tg-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Ripetizioni</label>
+            <input id="exRepsInput" type="text" value="10" required placeholder="es. 8-10" class="tg-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Carico (kg)</label>
+            <input id="exWeightInput" type="number" min="0" step="0.5" value="20" required class="tg-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Rec. (sec)</label>
+            <input id="exRestInput" type="number" min="15" max="600" step="15" value="90" required class="tg-input w-full rounded-xl px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Note tecniche / Carichi (opzionale)</label>
+          <textarea id="exNotesInput" rows="2" placeholder="es. Piramidale 35, 40, 45, 50 kg oppure 60kg x2, 55kg x2" class="tg-input w-full rounded-xl px-3.5 py-2.5 text-sm resize-none"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeExerciseModal()" class="tg-btn-ghost px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-300">Annulla</button>
+          <button type="submit" class="tg-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold text-white">Salva Esercizio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODALE ANTEPRIMA ILLUSTRAZIONE ESERCIZIO               -->
+  <!-- ===================================================== -->
+  <div id="exerciseMediaModal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="if(event.target===this)closeExerciseMediaModal()">
+    <div class="tg-card rounded-3xl w-full max-w-md p-6 border-violet-500/40">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span id="mediaModalMuscle" class="text-[10px] font-bold uppercase tracking-widest text-sky-400">Categoria</span>
+          <h3 id="mediaModalTitle" class="text-lg font-extrabold text-white">Esercizio</h3>
+        </div>
+        <button onclick="closeExerciseMediaModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="mediaModalCanvas" class="w-full h-52 rounded-2xl bg-[#0d0f14] border border-slate-800 flex items-center justify-center p-4 mb-4"></div>
+      <p id="mediaModalNotes" class="text-xs text-slate-300 leading-relaxed bg-slate-900/70 border border-slate-800 rounded-xl p-3"></p>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODALE DI CONFERMA PERSONALIZZATA (no confirm())      -->
+  <!-- ===================================================== -->
+  <div id="confirmModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="tg-card rounded-3xl w-full max-w-sm p-6 border-slate-700">
+      <h3 id="confirmTitle" class="text-lg font-extrabold text-white mb-2">Conferma</h3>
+      <p id="confirmMessage" class="text-sm text-slate-300 mb-6 leading-relaxed">Sei sicuro di voler procedere?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="tg-btn-ghost px-4 py-2 rounded-xl text-sm font-semibold text-slate-300">Annulla</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 transition">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * LAYER DATI — PREDISPOSTO PER FIREBASE CLOUD FIRESTORE
+     * =========================================================================
+     * Per collegare Firebase in futuro:
+     * 1. Aggiungi lo script SDK di Firebase (firebase-app e firebase-firestore).
+     * 2. Sostituisci i metodi load() e save() qui sotto con getDoc / setDoc su
+     *    Cloud Firestore (es. collection('users').doc(uid)).
+     */
+    const STORAGE_KEY = 'nexgym_app_data_v2';
+
+    const StorageAdapter = {
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (err) {
+          console.error('Errore lettura localStorage:', err);
+          return null;
+        }
+      },
+      save(state) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Errore salvataggio localStorage:', err);
+          showToast('Errore nel salvataggio locale dei dati', 'error');
+        }
+      }
+    };
+
+    /** Genera un ID univoco leggero */
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    /** Formatta una data ISO in formato italiano breve */
+    function formatDateIT(isoDate) {
+      const d = new Date(isoDate);
+      return d.toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    /** Estrae il primo numero intero da stringhe come "8-10" o "12" */
+    function parseRepsNumber(repsStr) {
+      const match = String(repsStr || '0').match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }
+
+    /** Formula di Epley per stima 1RM */
+    function estimate1RM(weight, reps) {
+      if (!weight || weight <= 0) return 0;
+      if (reps <= 1) return weight;
+      return Math.round(weight * (1 + reps / 30) * 10) / 10;
+    }
+
+    /** Formatta secondi in MM:SS */
+    function formatMMSS(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const mm = String(Math.floor(s / 60)).padStart(2, '0');
+      const ss = String(s % 60).padStart(2, '0');
+      return `${mm}:${ss}`;
+    }
+
+    /**
+     * =========================================================================
+     * LIBRERIA ILLUSTRAZIONI SVG REALISTICHE STILE STUDIO TECHNOGYM
+     * =========================================================================
+     * Sagome atletiche proporzionate con sfumature dark-studio, attrezzi
+     * dettagliati e fascio muscolare target evidenziato in viola/blu elettrico.
+     */
+    const SVG_DEFS = `
+      <defs>
+        <radialGradient id="tgStudioBg" cx="50%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#1e2942"/>
+          <stop offset="100%" stop-color="#0b0e17"/>
+        </radialGradient>
+        <linearGradient id="tgBody" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e2e8f0"/>
+          <stop offset="55%" stop-color="#94a3b8"/>
+          <stop offset="100%" stop-color="#475569"/>
+        </linearGradient>
+        <linearGradient id="tgMuscleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#a78bfa"/>
+          <stop offset="50%" stop-color="#7c3aed"/>
+          <stop offset="100%" stop-color="#38bdf8"/>
+        </linearGradient>
+        <linearGradient id="tgMetal" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#cbd5e1"/>
+          <stop offset="50%" stop-color="#64748b"/>
+          <stop offset="100%" stop-color="#334155"/>
+        </linearGradient>
+        <filter id="tgGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="2.2" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="120" height="80" rx="10" fill="url(#tgStudioBg)"/>
+      <ellipse cx="60" cy="70" rx="44" ry="5" fill="#000" opacity="0.45"/>`;
+
+    const EXERCISE_SVG_TEMPLATES = {
+      cardio: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Tapis roulant -->
+        <path d="M18 62 L88 62 L94 67 L16 67 Z" fill="url(#tgMetal)"/>
+        <path d="M84 62 L94 28 L98 28 L89 62 Z" fill="#475569"/>
+        <rect x="86" y="21" width="16" height="8" rx="2" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+        <!-- Atleta in corsa -->
+        <circle cx="64" cy="18" r="5.5" fill="url(#tgBody)"/>
+        <path d="M62 24 L53 41 L64 49 L59 62" stroke="url(#tgBody)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M53 41 L41 53 L31 58" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M61 27 L73 35 L78 30" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M59 27 L46 31 L42 38" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>`,
+      elliptical: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Ellittica -->
+        <rect x="20" y="61" width="80" height="5" rx="2.5" fill="#334155"/>
+        <circle cx="34" cy="54" r="10" fill="none" stroke="url(#tgMetal)" stroke-width="3.5"/>
+        <path d="M34 54 L66 56" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+        <path d="M84 61 L90 24" stroke="#475569" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M74 28 L79 58" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Atleta -->
+        <circle cx="58" cy="16" r="5.5" fill="url(#tgBody)"/>
+        <path d="M58 22 L56 41" stroke="url(#tgBody)" stroke-width="7.5" stroke-linecap="round"/>
+        <path d="M56 41 L66 54 L69 60" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+        <path d="M55 41 L43 52 L39 58" stroke="url(#tgBody)" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <path d="M58 25 L75 29" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round"/>
+      </svg>`,
+      stepper: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Scale / Stepper -->
+        <path d="M24 66 L48 66 L48 54 L68 54 L68 42 L92 42 L92 66 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+        <path d="M88 42 L96 20" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+        <!-- Atleta -->
+        <circle cx="56" cy="14" r="5.5" fill="url(#tgBody)"/>
+        <path d="M56 20 L54 37" stroke="url(#tgBody)" stroke-width="7" stroke-linecap="round"/>
+        <path d="M54 37 L69 37 L74 42" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M54 37 L44 50 L41 64" stroke="url(#tgBody)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M56 23 L78 24" stroke="url(#tgBody)" stroke-width="4" stroke-linecap="round"/>
+      </svg>`,
+      lat_pull: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Macchina Lat -->
+        <path d="M20 8 H100" stroke="url(#tgMetal)" stroke-width="4" stroke-linecap="round"/>
+        <line x1="60" y1="8" x2="60" y2="20" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M32 20 Q60 17 88 20" stroke="#cbd5e1" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        <rect x="44" y="55" width="32" height="5" rx="2" fill="#334155"/>
+        <rect x="56" y="60" width="8" height="10" fill="#1e293b"/>
+        <!-- Atleta seduto (dorso illuminato) -->
+        <circle cx="60" cy="24" r="5.5" fill="url(#tgBody)"/>
+        <path d="M49 32 L71 32 L66 53 L54 53 Z" fill="url(#tgMuscleGlow)" filter="url(#tgGlow)"/>
+        <path d="M49 33 L34 21 M71 33 L86 21" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M55 53 L50 67 M65 53 L70 67" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+      </svg>`,
+      row: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Panca appoggio -->
+        <rect x="24" y="45" width="52" height="6" rx="3" fill="url(#tgMetal)"/>
+        <line x1="34" y1="51" x2="34" y2="67" stroke="#334155" stroke-width="4"/>
+        <line x1="66" y1="51" x2="66" y2="67" stroke="#334155" stroke-width="4"/>
+        <!-- Atleta in rematore -->
+        <circle cx="38" cy="26" r="5.5" fill="url(#tgBody)"/>
+        <path d="M43 30 L70 36 L68 46" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M70 38 L86 52 L88 67" stroke="url(#tgBody)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M45 31 L36 45" stroke="#94a3b8" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M54 34 L50 51" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Manubrio -->
+        <rect x="43" y="51" width="14" height="6" rx="2" fill="#38bdf8"/>
+        <rect x="40" y="49" width="4" height="10" rx="1.5" fill="#1e293b"/>
+        <rect x="56" y="49" width="4" height="10" rx="1.5" fill="#1e293b"/>
+      </svg>`,
+      chest: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Panca piana -->
+        <rect x="24" y="47" width="66" height="6" rx="3" fill="url(#tgMetal)"/>
+        <line x1="36" y1="53" x2="36" y2="68" stroke="#334155" stroke-width="4"/>
+        <line x1="78" y1="53" x2="78" y2="68" stroke="#334155" stroke-width="4"/>
+        <!-- Atleta disteso (petto illuminato) -->
+        <circle cx="32" cy="40" r="5.5" fill="url(#tgBody)"/>
+        <path d="M39 43 L68 43" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="9" stroke-linecap="round"/>
+        <path d="M68 43 L85 48 L90 66" stroke="url(#tgBody)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M50 42 L52 21" stroke="url(#tgBody)" stroke-width="5" stroke-linecap="round"/>
+        <!-- Bilanciere con dischi -->
+        <line x1="30" y1="20" x2="74" y2="20" stroke="#cbd5e1" stroke-width="3"/>
+        <rect x="25" y="12" width="6" height="16" rx="2" fill="#7c3aed"/>
+        <rect x="73" y="12" width="6" height="16" rx="2" fill="#7c3aed"/>
+      </svg>`,
+      fly: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Cavi ai lati -->
+        <line x1="12" y1="10" x2="12" y2="68" stroke="#334155" stroke-width="4"/>
+        <line x1="108" y1="10" x2="108" y2="68" stroke="#334155" stroke-width="4"/>
+        <line x1="12" y1="54" x2="32" y2="33" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <line x1="108" y1="54" x2="88" y2="33" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+        <!-- Atleta -->
+        <circle cx="60" cy="18" r="5.5" fill="url(#tgBody)"/>
+        <path d="M51 26 H69 L66 44 H54 Z" fill="url(#tgMuscleGlow)" filter="url(#tgGlow)"/>
+        <path d="M56 44 L51 67 M64 44 L69 67" stroke="url(#tgBody)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M51 28 Q38 30 32 33 M69 28 Q82 30 88 33" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+        <circle cx="32" cy="33" r="3.5" fill="#38bdf8"/>
+        <circle cx="88" cy="33" r="3.5" fill="#38bdf8"/>
+      </svg>`,
+      press: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Schienale Shoulder Press -->
+        <rect x="48" y="34" width="6" height="32" rx="3" fill="#334155"/>
+        <rect x="48" y="56" width="24" height="5" rx="2.5" fill="#475569"/>
+        <!-- Atleta (spalle illuminate) -->
+        <circle cx="60" cy="28" r="5.5" fill="url(#tgBody)"/>
+        <path d="M51 35 H69 L66 54 H54 Z" fill="url(#tgBody)"/>
+        <circle cx="49" cy="36" r="4.5" fill="url(#tgMuscleGlow)" filter="url(#tgGlow)"/>
+        <circle cx="71" cy="36" r="4.5" fill="url(#tgMuscleGlow)" filter="url(#tgGlow)"/>
+        <path d="M48 35 L40 16 M72 35 L80 16" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Manubri/Bilanciere alto -->
+        <rect x="33" y="13" width="14" height="5" rx="2" fill="#38bdf8"/>
+        <rect x="73" y="13" width="14" height="5" rx="2" fill="#38bdf8"/>
+      </svg>`,
+      raises: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Atleta in alzate laterali -->
+        <circle cx="60" cy="17" r="5.5" fill="url(#tgBody)"/>
+        <path d="M51 25 H69 L66 44 H54 Z" fill="url(#tgBody)"/>
+        <circle cx="49" cy="27" r="5" fill="url(#tgMuscleGlow)" filter="url(#tgGlow)"/>
+        <circle cx="71" cy="27" r="5" fill="url(#tgMuscleGlow)" filter="url(#tgGlow)"/>
+        <path d="M56 44 L51 67 M64 44 L69 67" stroke="url(#tgBody)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M48 27 L24 27 M72 27 L96 27" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round"/>
+        <rect x="17" y="23" width="8" height="8" rx="2" fill="#38bdf8"/>
+        <rect x="95" y="23" width="8" height="8" rx="2" fill="#38bdf8"/>
+      </svg>`,
+      curl: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Atleta Curl Bicipiti -->
+        <circle cx="56" cy="16" r="5.5" fill="url(#tgBody)"/>
+        <path d="M50 24 H62 L60 44 H52 Z" fill="url(#tgBody)"/>
+        <path d="M52 44 L48 67 M60 44 L64 67" stroke="url(#tgBody)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M62 26 L65 40 L78 28" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <rect x="75" y="22" width="10" height="8" rx="2" fill="#38bdf8"/>
+      </svg>`,
+      tricep: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Colonna Cavo -->
+        <line x1="94" y1="8" x2="94" y2="68" stroke="#334155" stroke-width="4"/>
+        <line x1="88" y1="12" x2="77" y2="41" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2"/>
+        <!-- Atleta Push Down -->
+        <circle cx="52" cy="16" r="5.5" fill="url(#tgBody)"/>
+        <path d="M47 24 H57 L55 44 H49 Z" fill="url(#tgBody)"/>
+        <path d="M49 44 L45 67 M55 44 L59 67" stroke="url(#tgBody)" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M56 26 L60 39 L77 41" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <rect x="74" y="38" width="8" height="5" rx="1.5" fill="#7c3aed"/>
+      </svg>`,
+      squat: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Rack / Bilanciere -->
+        <line x1="22" y1="26" x2="98" y2="26" stroke="#cbd5e1" stroke-width="3.5"/>
+        <rect x="18" y="17" width="7" height="18" rx="2" fill="#7c3aed"/>
+        <rect x="95" y="17" width="7" height="18" rx="2" fill="#7c3aed"/>
+        <!-- Atleta in accosciata (quadricipiti illuminati) -->
+        <circle cx="60" cy="17" r="5.5" fill="url(#tgBody)"/>
+        <path d="M58 23 L48 42" stroke="url(#tgBody)" stroke-width="8" stroke-linecap="round"/>
+        <path d="M48 42 L68 47 L63 66" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M48 42 L42 66" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+        <path d="M56 25 L44 26 M64 25 L76 26" stroke="url(#tgBody)" stroke-width="4" stroke-linecap="round"/>
+      </svg>`,
+      leg_press: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Macchina Leg Press 45° -->
+        <path d="M18 62 L52 62 L92 24" stroke="#334155" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <rect x="78" y="18" width="8" height="28" rx="2" transform="rotate(-38 82 32)" fill="#38bdf8"/>
+        <circle cx="72" cy="19" r="6" fill="#7c3aed"/>
+        <!-- Atleta seduto -->
+        <circle cx="32" cy="36" r="5.5" fill="url(#tgBody)"/>
+        <path d="M36 41 L46 53" stroke="url(#tgBody)" stroke-width="8" stroke-linecap="round"/>
+        <path d="M46 53 L64 42 L77 33" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>`,
+      hinge: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Atleta in stacco gambe semitese -->
+        <circle cx="36" cy="24" r="5.5" fill="url(#tgBody)"/>
+        <path d="M41 28 L71 35" stroke="url(#tgBody)" stroke-width="8.5" stroke-linecap="round"/>
+        <path d="M71 35 L74 66" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M46 31 L42 54" stroke="url(#tgBody)" stroke-width="4.5" stroke-linecap="round"/>
+        <!-- Bilanciere -->
+        <line x1="26" y1="54" x2="58" y2="54" stroke="#cbd5e1" stroke-width="3"/>
+        <rect x="21" y="45" width="7" height="18" rx="2" fill="#7c3aed"/>
+        <rect x="56" y="45" width="7" height="18" rx="2" fill="#7c3aed"/>
+      </svg>`,
+      core: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Fitball -->
+        <circle cx="58" cy="48" r="19" fill="#1e1b4b" stroke="#6d28d9" stroke-width="2.5"/>
+        <!-- Atleta su palla -->
+        <circle cx="34" cy="25" r="5.5" fill="url(#tgBody)"/>
+        <path d="M39 28 Q56 32 72 34" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <path d="M72 34 L88 45 L92 66" stroke="url(#tgBody)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M42 29 L33 21" stroke="url(#tgBody)" stroke-width="4" stroke-linecap="round"/>
+      </svg>`,
+      mobility: `<svg viewBox="0 0 120 80" class="w-full h-full">${SVG_DEFS}
+        <!-- Atleta stretching / mobilità -->
+        <circle cx="60" cy="17" r="5.5" fill="url(#tgBody)"/>
+        <path d="M54 25 H66 L64 46 H56 Z" fill="url(#tgBody)"/>
+        <path d="M56 46 L46 67 M64 46 L74 67" stroke="url(#tgBody)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M54 27 Q36 16 24 18 M66 27 Q84 16 96 18" stroke="url(#tgMuscleGlow)" filter="url(#tgGlow)" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+      </svg>`
+    };
+
+    const EXERCISE_MEDIA_MAP = {
+      'corsa': 'cardio',
+      'corsa iniziale': 'cardio',
+      'ellittica': 'elliptical',
+      'scale': 'stepper',
+      'stepper': 'stepper',
+      'trazioni lat machine': 'lat_pull',
+      'pull down': 'lat_pull',
+      'rematore singolo manubrio': 'row',
+      'curl bicipiti ai cavi': 'curl',
+      'curl manubri': 'curl',
+      'crunch supino su palla': 'core',
+      'crunch inverso su palla': 'core',
+      'russian twist (piedi sollevati)': 'core',
+      'crunch machine': 'core',
+      'stretching finale': 'mobility',
+      'mobilità deltoidi e petto': 'mobility',
+      'squat al multipower': 'squat',
+      'squat bulgaro': 'squat',
+      'shoulder press': 'press',
+      'chest press': 'chest',
+      'panca piana bilanciere': 'chest',
+      'spinte manubri panca piana': 'chest',
+      'leg press': 'leg_press',
+      'leg press polpacci (45°)': 'leg_press',
+      'stacchi gambe semitese': 'hinge',
+      'alzate laterali': 'raises',
+      'alzate laterali ai cavi': 'raises',
+      'alzate frontali (alternativa macchinario)': 'raises',
+      'deltoidi posteriori (alternativa macchinario)': 'fly',
+      'reverse fly / deltoidi posteriori': 'fly',
+      'croci ai cavi bassi': 'fly',
+      'push down tricipiti ai cavi': 'tricep',
+      'french press bilanciere ez panca inclinata': 'tricep'
+    };
+
+    function resolveExerciseMediaKey(name = '', muscle = '') {
+      const key = String(name).toLowerCase().trim();
+      if (EXERCISE_MEDIA_MAP[key]) return EXERCISE_MEDIA_MAP[key];
+      if (key.includes('ellittica')) return 'elliptical';
+      if (key.includes('scale') || key.includes('stepper')) return 'stepper';
+      if (key.includes('corsa')) return 'cardio';
+      if (key.includes('lat') || key.includes('pull down')) return 'lat_pull';
+      if (key.includes('rematore')) return 'row';
+    /** Estrae lettera grande e descrizione gruppo muscolare dal nome/focus scheda */
+    function parsePlanCardLabel(plan) {
+      const name = String(plan.name || '').trim();
+      const letterMatch = name.match(/scheda\s+([a-z0-9]+)/i);
+      const letter = letterMatch
+        ? letterMatch[1].charAt(0).toUpperCase()
+        : (name.charAt(0) || 'S').toUpperCase();
+
+      const parenMatch = name.match(/\(([^)]+)\)/);
+      const subtitle = parenMatch
+        ? parenMatch[1].trim()
+        : (plan.focus ? String(plan.focus).trim() : 'Allenamento');
+
+      return { letter, subtitle };
+    }
+
+    /** Render elenco schede (solo lettera grande + gruppo muscolare in piccolo) */
+    function renderPlans() {
+      const grid = document.getElementById('plansGrid');
+      if (!appState.plans.length) {
+        grid.innerHTML = `
+          <div class="col-span-full tg-card rounded-3xl p-10 text-center">
+            <p class="text-slate-300 font-semibold mb-3">Nessuna scheda presente.</p>
+            <button onclick="openPlanModal()" class="tg-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold text-white">Crea la tua prima scheda</button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = appState.plans.map(plan => {
+        const { letter, subtitle } = parsePlanCardLabel(plan);
+        return `
+          <button type="button" onclick="openPlanDetail('${plan.id}')" class="tg-card tg-card-hover aspect-square rounded-3xl p-5 flex flex-col items-center justify-center text-center gap-2 w-full group">
+            <span class="text-5xl sm:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white via-violet-200 to-sky-400 group-hover:scale-105 transition-transform leading-none">${letter}</span>
+            <span class="text-xs sm:text-[13px] font-medium text-slate-400 group-hover:text-slate-200 transition line-clamp-2 max-w-[150px]">${subtitle}</span>
+          </button>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function closeExerciseMediaModal() {
+      const modal = document.getElementById('exerciseMediaModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateExerciseModalThumb() {
+      const name = document.getElementById('exNameInput')?.value || '';
+      const muscle = document.getElementById('exMuscleInput')?.value || '';
+      const thumb = document.getElementById('exerciseModalThumb');
+      const label = document.getElementById('exerciseModalPreviewLabel');
+      if (thumb) thumb.innerHTML = getExerciseSvg(name, muscle);
+      if (label) label.textContent = `${name.trim() || 'Nuovo esercizio'} · ${muscle}`;
+    }
+
+    /** Crea i dati iniziali con le 4 schede reali e uno storico di esempio */
+    function createDefaultData() {
+      const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
+
+      const plans = [
+        {
+          id: 'plan_a',
+          name: 'Scheda A (Dorso + Bicipiti)',
+          focus: 'Dorso, bicipiti, addome su palla e cardio iniziale/finale',
+          duration: 70,
+          exercises: [
+            { id: 'ex_a0', name: 'Corsa', muscle: 'Cardio', sets: 1, reps: '5 min', weight: 0, rest: 60, notes: '10 km/h' },
+            { id: 'ex_a1', name: 'Trazioni Lat Machine', muscle: 'Dorso', sets: 4, reps: '8', weight: 60, setWeights: [60, 60, 55, 55], rest: 90, notes: '60kg per 2 serie, 55kg per 2 serie' },
+            { id: 'ex_a2', name: 'Rematore singolo manubrio', muscle: 'Dorso', sets: 4, reps: '8', weight: 24, setWeights: [24, 24, 26, 26], rest: 90, notes: '24kg per 2 serie, 26kg per 2 serie' },
+            { id: 'ex_a3', name: 'Pull down', muscle: 'Dorso', sets: 4, reps: '8', weight: 20, setWeights: [20, 20, 22.5, 22.5], rest: 90, notes: '20kg per 2 serie, 22.5kg per 2 serie' },
+            { id: 'ex_a4', name: 'Curl bicipiti ai cavi', muscle: 'Bicipiti', sets: 3, reps: '10', weight: 17.5, rest: 75, notes: '17.5kg' },
+            { id: 'ex_a5', name: 'Curl manubri', muscle: 'Bicipiti', sets: 4, reps: '10', weight: 12, setWeights: [12, 12, 10, 10], rest: 75, notes: '12kg per braccio per 2 serie, 10kg per braccio per 2 serie' },
+            { id: 'ex_a6', name: 'Crunch supino su palla', muscle: 'Addome', sets: 4, reps: '15', weight: 0, rest: 60, notes: 'Controllo lento' },
+            { id: 'ex_a7', name: 'Crunch inverso su palla', muscle: 'Addome', sets: 4, reps: '12', weight: 0, rest: 60, notes: '' },
+            { id: 'ex_a8', name: 'Ellittica', muscle: 'Cardio', sets: 1, reps: '5 min', weight: 0, rest: 60, notes: 'Intensità 10' },
+            { id: 'ex_a9', name: 'Stretching finale', muscle: 'Mobilità', sets: 1, reps: '5 min', weight: 0, rest: 30, notes: 'Defaticamento' }
+          ]
+        },
+        {
+          id: 'plan_b',
+          name: 'Scheda B (Gambe + Spalle)',
+          focus: 'Forza e volume gambe, spalle e apprendimento tecnico stacchi',
+          duration: 80,
+          exercises: [
+            { id: 'ex_b0', name: 'Scale', muscle: 'Cardio', sets: 1, reps: '5 min', weight: 0, rest: 60, notes: 'Intensità 10' },
+            { id: 'ex_b1', name: 'Squat al multipower', muscle: 'Gambe', sets: 4, reps: '10', weight: 60, rest: 120, notes: '60kg' },
+            { id: 'ex_b2', name: 'Squat bulgaro', muscle: 'Gambe', sets: 4, reps: '10', weight: 10, rest: 90, notes: '10 rep per gamba (manubri da 10kg)' },
+            { id: 'ex_b3', name: 'Shoulder press', muscle: 'Spalle', sets: 4, reps: '8', weight: 35, setWeights: [35, 40, 45, 50], rest: 90, notes: 'Piramidale: 35kg, 40kg, 45kg, 50kg' },
+            { id: 'ex_b4', name: 'Leg press', muscle: 'Gambe', sets: 4, reps: '10', weight: 105, setWeights: [105, 110, 115, 120], rest: 120, notes: 'Piramidale: 105kg, 110kg, 115kg, 120kg' },
+            { id: 'ex_b5', name: 'Leg press polpacci (45°)', muscle: 'Gambe', sets: 4, reps: '10', weight: 120, setWeights: [120, 125, 130, 135], rest: 75, notes: 'Piramidale: 120kg, 125kg, 130kg, 135kg' },
+            { id: 'ex_b6', name: 'Stacchi gambe semitese', muscle: 'Gambe', sets: 3, reps: '8', weight: 15, rest: 90, notes: 'In fase di apprendimento tecnico, ripartire con carichi leggeri curando il focus sul femorale.' },
+            { id: 'ex_b7', name: 'Alzate laterali', muscle: 'Spalle', sets: 4, reps: '10', weight: 12, setWeights: [12, 12, 10, 10], rest: 60, notes: '12kg per mano per 2 serie, 10kg per 2 serie' },
+            { id: 'ex_b8', name: 'Deltoidi posteriori (Alternativa Macchinario)', muscle: 'Spalle', sets: 3, reps: '12', weight: 15, rest: 60, notes: 'Alzate a 90° con manubri o Face Pull ai cavi alti' },
+            { id: 'ex_b9', name: 'Alzate frontali (Alternativa Macchinario)', muscle: 'Spalle', sets: 3, reps: '12', weight: 8, rest: 60, notes: 'Cavo basso, manubri o disco' }
+          ]
+        },
+        {
+          id: 'plan_c',
+          name: 'Scheda C (Petto + Tricipiti)',
+          focus: 'Petto, tricipiti, core iniziale e mobilità articolare',
+          duration: 75,
+          exercises: [
+            { id: 'ex_c0', name: 'Ellittica', muscle: 'Cardio', sets: 1, reps: '5 min', weight: 0, rest: 60, notes: 'Intensità 10' },
+            { id: 'ex_c1', name: 'Mobilità deltoidi e petto', muscle: 'Mobilità', sets: 1, reps: '5 min', weight: 0, rest: 30, notes: 'Riscaldamento articolare' },
+            { id: 'ex_c2', name: 'Russian twist (piedi sollevati)', muscle: 'Addome', sets: 4, reps: '30', weight: 10, rest: 60, notes: 'Kettlebell 10kg' },
+            { id: 'ex_c3', name: 'Crunch machine', muscle: 'Addome', sets: 4, reps: '10', weight: 35, rest: 60, notes: '35kg' },
+            { id: 'ex_c4', name: 'Panca piana bilanciere', muscle: 'Petto', sets: 4, reps: '8', weight: 40, setWeights: [40, 40, 45, 45], rest: 120, notes: '40kg per 2 serie, 45kg per 2 serie' },
+            { id: 'ex_c5', name: 'Spinte manubri panca piana', muscle: 'Petto', sets: 4, reps: '8', weight: 24, setWeights: [24, 24, 26, 26], rest: 90, notes: '24kg per mano per 2 serie, 26kg per 2 serie' },
+            { id: 'ex_c6', name: 'Croci ai cavi bassi', muscle: 'Petto', sets: 4, reps: '10', weight: 7.5, setWeights: [7.5, 7.5, 9.5, 9.5], rest: 75, notes: '7.5kg per lato per 2 serie, 9.5kg per lato per 2 serie' },
+            { id: 'ex_c7', name: 'Push down tricipiti ai cavi', muscle: 'Tricipiti', sets: 4, reps: '8', weight: 15, setWeights: [15, 15, 12.5, 12.5], rest: 75, notes: '15kg per 2 serie, 12.5kg per 2 serie' },
+            { id: 'ex_c8', name: 'French press bilanciere EZ panca inclinata', muscle: 'Tricipiti', sets: 4, reps: '10', weight: 10, setWeights: [10, 10, 7.5, 7.5], rest: 75, notes: '2x10 (10kg per lato) + 2x8 (7.5kg per lato)' },
+            { id: 'ex_c9', name: 'Corsa', muscle: 'Cardio', sets: 1, reps: '5 min', weight: 0, rest: 60, notes: '4.5 km/h, pendenza 3.5' },
+            { id: 'ex_c10', name: 'Stretching finale', muscle: 'Mobilità', sets: 1, reps: '5 min', weight: 0, rest: 30, notes: 'Defaticamento' }
+          ]
+        },
+        {
+          id: 'plan_d',
+          name: 'Scheda D (Full Body / Jolly)',
+          focus: 'Richiamo full body con progressione su Leg Press e Chest Press',
+          duration: 60,
+          exercises: [
+            { id: 'ex_d0', name: 'Corsa iniziale', muscle: 'Cardio', sets: 1, reps: '5 min', weight: 0, rest: 60, notes: '4.5 km/h, pendenza 3.5' },
+            { id: 'ex_d1', name: 'Leg Press', muscle: 'Gambe', sets: 5, reps: '10', weight: 130, setWeights: [130, 130, 140, 150, 160], rest: 120, notes: 'Progressione: 130kg, 130kg, 140kg, 150kg, 160kg' },
+            { id: 'ex_d2', name: 'Chest Press', muscle: 'Petto', sets: 4, reps: '10', weight: 55, setWeights: [55, 55, 60, 60], rest: 90, notes: '55kg, 55kg, 60kg, 60kg' },
+            { id: 'ex_d3', name: 'Alzate laterali ai cavi', muscle: 'Spalle', sets: 3, reps: '12', weight: 5, rest: 60, notes: '5kg' },
+            { id: 'ex_d4', name: 'Reverse Fly / Deltoidi posteriori', muscle: 'Spalle', sets: 3, reps: '12', weight: 20, setWeights: [20, 15, 15], rest: 60, notes: '20kg, 15kg, 15kg' },
+            { id: 'ex_d5', name: 'Stepper', muscle: 'Cardio', sets: 1, reps: '10 min', weight: 0, rest: 60, notes: 'Intensità 8' }
+          ]
+        }
+      ];
+
+      const history = [
+        {
+          id: 'hist_d1',
+          date: daysAgo(12),
+          planId: 'plan_d',
+          planName: 'Scheda D (Full Body / Jolly)',
+          durationMinutes: 58,
+          totalVolume: 11520,
+          totalSets: 15,
+          exercises: [
+            { name: 'Leg Press', muscle: 'Gambe', sets: [{ reps: 10, weight: 130 }, { reps: 10, weight: 130 }, { reps: 10, weight: 140 }, { reps: 10, weight: 150 }, { reps: 10, weight: 160 }] },
+            { name: 'Chest Press', muscle: 'Petto', sets: [{ reps: 10, weight: 55 }, { reps: 10, weight: 55 }, { reps: 10, weight: 60 }, { reps: 10, weight: 60 }] },
+            { name: 'Alzate laterali ai cavi', muscle: 'Spalle', sets: [{ reps: 12, weight: 5 }, { reps: 12, weight: 5 }, { reps: 12, weight: 5 }] },
+            { name: 'Reverse Fly / Deltoidi posteriori', muscle: 'Spalle', sets: [{ reps: 12, weight: 20 }, { reps: 12, weight: 15 }, { reps: 12, weight: 15 }] }
+          ]
+        },
+        {
+          id: 'hist_a1',
+          date: daysAgo(8),
+          planId: 'plan_a',
+          planName: 'Scheda A (Dorso + Bicipiti)',
+          durationMinutes: 71,
+          totalVolume: 6430,
+          totalSets: 19,
+          exercises: [
+            { name: 'Trazioni Lat Machine', muscle: 'Dorso', sets: [{ reps: 8, weight: 60 }, { reps: 8, weight: 60 }, { reps: 8, weight: 55 }, { reps: 8, weight: 55 }] },
+            { name: 'Rematore singolo manubrio', muscle: 'Dorso', sets: [{ reps: 8, weight: 24 }, { reps: 8, weight: 24 }, { reps: 8, weight: 26 }, { reps: 8, weight: 26 }] },
+            { name: 'Pull down', muscle: 'Dorso', sets: [{ reps: 8, weight: 20 }, { reps: 8, weight: 20 }, { reps: 8, weight: 22.5 }, { reps: 8, weight: 22.5 }] },
+            { name: 'Curl bicipiti ai cavi', muscle: 'Bicipiti', sets: [{ reps: 10, weight: 17.5 }, { reps: 10, weight: 17.5 }, { reps: 10, weight: 17.5 }] },
+            { name: 'Curl manubri', muscle: 'Bicipiti', sets: [{ reps: 10, weight: 12 }, { reps: 10, weight: 12 }, { reps: 10, weight: 10 }, { reps: 10, weight: 10 }] }
+          ]
+        },
+        {
+          id: 'hist_b1',
+          date: daysAgo(5),
+          planId: 'plan_b',
+          planName: 'Scheda B (Gambe + Spalle)',
+          durationMinutes: 82,
+          totalVolume: 14120,
+          totalSets: 24,
+          exercises: [
+            { name: 'Squat al multipower', muscle: 'Gambe', sets: [{ reps: 10, weight: 60 }, { reps: 10, weight: 60 }, { reps: 10, weight: 60 }, { reps: 10, weight: 60 }] },
+            { name: 'Shoulder press', muscle: 'Spalle', sets: [{ reps: 8, weight: 35 }, { reps: 8, weight: 40 }, { reps: 8, weight: 45 }, { reps: 8, weight: 50 }] },
+            { name: 'Leg press', muscle: 'Gambe', sets: [{ reps: 10, weight: 105 }, { reps: 10, weight: 110 }, { reps: 10, weight: 115 }, { reps: 10, weight: 120 }] },
+            { name: 'Leg press polpacci (45°)', muscle: 'Gambe', sets: [{ reps: 10, weight: 120 }, { reps: 10, weight: 125 }, { reps: 10, weight: 130 }, { reps: 10, weight: 135 }] }
+          ]
+        },
+        {
+          id: 'hist_c1',
+          date: daysAgo(2),
+          planId: 'plan_c',
+          planName: 'Scheda C (Petto + Tricipiti)',
+          durationMinutes: 76,
+          totalVolume: 7860,
+          totalSets: 24,
+          exercises: [
+            { name: 'Russian twist (piedi sollevati)', muscle: 'Addome', sets: [{ reps: 30, weight: 10 }, { reps: 30, weight: 10 }, { reps: 30, weight: 10 }, { reps: 30, weight: 10 }] },
+            { name: 'Panca piana bilanciere', muscle: 'Petto', sets: [{ reps: 8, weight: 40 }, { reps: 8, weight: 40 }, { reps: 8, weight: 45 }, { reps: 8, weight: 45 }] },
+            { name: 'Spinte manubri panca piana', muscle: 'Petto', sets: [{ reps: 8, weight: 24 }, { reps: 8, weight: 24 }, { reps: 8, weight: 26 }, { reps: 8, weight: 26 }] },
+            { name: 'Push down tricipiti ai cavi', muscle: 'Tricipiti', sets: [{ reps: 8, weight: 15 }, { reps: 8, weight: 15 }, { reps: 8, weight: 12.5 }, { reps: 8, weight: 12.5 }] }
+          ]
+        }
+      ];
+
+      return {
+        settings: { weeklyGoal: 4 },
+        plans,
+        history
+      };
+    }
+
+    // Stato globale
+    let appState = StorageAdapter.load() || createDefaultData();
+    StorageAdapter.save(appState);
+
+    let currentView = 'dashboard';
+    let selectedPlanId = null;
+    let activeWorkout = null;
+    let activeElapsedInterval = null;
+
+    // Timer di recupero
+    let restRemaining = 90;
+    let restInterval = null;
+    let restRunning = false;
+
+    // Istanze Chart.js
+    const charts = {
+      dashVol: null,
+      analyticsVol: null,
+      analyticsEx: null,
+      analyticsMuscle: null
+    };
+
+    // Modale conferma callback
+    let confirmCallback = null;
+
+    /** Toast notification */
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/50 text-rose-100'
+        : type === 'info'
+          ? 'bg-indigo-950/95 border-sky-400/50 text-sky-100'
+          : 'bg-[#19213a]/95 border-violet-500/60 text-white';
+
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center gap-2.5 backdrop-blur-md transition-all duration-300 ${styles}`;
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : type === 'info' ? 'bg-sky-400' : 'bg-violet-400'}"></span><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    /** Segnale sonoro leggero via Web Audio API per fine timer */
+    function playBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+      } catch (e) {
+        // Ignora errori audio se bloccato dal browser
+      }
+    }
+
+    /** Modale di conferma custom */
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    /** Navigazione tra le viste */
+    function switchView(viewName) {
+      currentView = viewName;
+      document.querySelectorAll('.app-view').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.remove('view-enter');
+        void target.offsetWidth;
+        target.classList.add('view-enter');
+      }
+
+      // Evidenzia voce attiva sidebar e bottom bar
+      const navTarget = (viewName === 'plan-detail' || viewName === 'active-workout') ? 'plans' : viewName;
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        btn.classList.toggle('nav-active-desktop', btn.dataset.nav === navTarget);
+      });
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        btn.classList.toggle('nav-active-mobile', btn.dataset.nav === navTarget);
+      });
+
+      if (viewName === 'dashboard') renderDashboard();
+      if (viewName === 'plans') renderPlans();
+      if (viewName === 'plan-detail') renderPlanDetail();
+      if (viewName === 'active-workout') renderActiveWorkout();
+      if (viewName === 'analytics') renderAnalytics();
+      if (viewName === 'settings') renderSettings();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    // Collega bottoni di navigazione
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.nav));
+    });
+
+    /** Calcola streak settimanale */
+    function calculateWeeklyStreak() {
+      if (!appState.history.length) return 0;
+      const getWeekKey = (dateStr) => {
+        const d = new Date(dateStr);
+        const start = new Date(d.getFullYear(), 0, 1);
+        const days = Math.floor((d - start) / 86400000);
+        const week = Math.ceil((days + start.getDay() + 1) / 7);
+        return `${d.getFullYear()}-W${week}`;
+      };
+      const uniqueWeeks = Array.from(new Set(appState.history.map(h => getWeekKey(h.date)))).sort().reverse();
+      return uniqueWeeks.length;
+    }
+
+    /** Conta sessioni negli ultimi 7 giorni */
+    function countWorkoutsLast7Days() {
+      const now = Date.now();
+      return appState.history.filter(h => (now - new Date(h.date).getTime()) <= 7 * 86400000).length;
+    }
+
+    /** Conta sessioni nel mese corrente */
+    function countWorkoutsThisMonth() {
+      const now = new Date();
+      return appState.history.filter(h => {
+        const d = new Date(h.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      }).length;
+    }
+
+    /** Render Dashboard */
+    function renderDashboard() {
+      const hour = new Date().getHours();
+      const greet = hour < 12 ? 'Buongiorno' : hour < 18 ? 'Buon pomeriggio' : 'Buonasera';
+      document.getElementById('greetingSubtitle').textContent = greet;
+      document.getElementById('mobileDateBadge').textContent = new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+
+      const monthCount = countWorkoutsThisMonth();
+      const totalVolume = appState.history.reduce((sum, h) => sum + (h.totalVolume || 0), 0);
+      const totalSets = appState.history.reduce((sum, h) => sum + (h.totalSets || 0), 0);
+      const streak = calculateWeeklyStreak();
+
+      document.getElementById('statMonthWorkouts').textContent = monthCount;
+      document.getElementById('statMonthBar').style.width = `${Math.min(100, (monthCount / (appState.settings.weeklyGoal * 4)) * 100)}%`;
+      document.getElementById('statTotalVolume').textContent = totalVolume.toLocaleString('it-IT');
+      document.getElementById('statTotalSets').textContent = totalSets;
+      document.getElementById('statStreak').textContent = streak;
+
+      // Obiettivo settimanale Ring
+      const weekGoal = appState.settings.weeklyGoal || 4;
+      const weekCount = countWorkoutsLast7Days();
+      const ratio = Math.min(1, weekCount / weekGoal);
+      const circumference = 314.16;
+      document.getElementById('weeklyRingCircle').style.strokeDashoffset = circumference * (1 - ratio);
+      document.getElementById('weeklyRingValue').textContent = `${weekCount}/${weekGoal}`;
+      document.getElementById('weeklyRingCaption').textContent =
+        weekCount >= weekGoal
+          ? 'Obiettivo settimanale raggiunto!'
+          : `Ti mancano ${weekGoal - weekCount} sessioni al target.`;
+
+      // Card allenamento consigliato o riprendi sessione
+      let recommendedPlan = appState.plans[0];
+      if (appState.plans.length > 1 && appState.history.length > 0) {
+        const sortedHist = [...appState.history].sort((a, b) => new Date(b.date) - new Date(a.date));
+        const lastPlanIdx = appState.plans.findIndex(p => p.id === sortedHist[0].planId);
+        if (lastPlanIdx >= 0) {
+          recommendedPlan = appState.plans[(lastPlanIdx + 1) % appState.plans.length];
+        }
+      }
+
+      if (activeWorkout) {
+        document.getElementById('recommendedBadge').innerHTML = `<i data-lucide="zap" class="w-3.5 h-3.5"></i> Sessione attiva`;
+        document.getElementById('recommendedTitle').textContent = activeWorkout.planName;
+        document.getElementById('recommendedFocus').textContent = 'Hai un allenamento in corso. Riprendi da dove avevi lasciato.';
+        document.getElementById('recommendedDuration').innerHTML = `<i data-lucide="timer" class="w-3.5 h-3.5 text-sky-400"></i> In corso`;
+        document.getElementById('recommendedStartText').textContent = 'Riprendi Sessione';
+        document.getElementById('recommendedStartBtn').onclick = () => openActiveWorkoutView();
+        document.getElementById('recommendedOpenBtn').classList.add('hidden');
+        document.getElementById('recommendedExercisesPreview').innerHTML = '';
+      } else if (recommendedPlan) {
+        document.getElementById('recommendedBadge').innerHTML = `<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Consigliato`;
+        document.getElementById('recommendedTitle').textContent = recommendedPlan.name;
+        document.getElementById('recommendedFocus').textContent = recommendedPlan.focus || 'Scheda pronta per la sessione odierna.';
+        document.getElementById('recommendedDuration').innerHTML = `<i data-lucide="clock" class="w-3.5 h-3.5 text-sky-400"></i> ${recommendedPlan.duration} min`;
+        document.getElementById('recommendedStartText').textContent = 'Avvia Allenamento';
+        document.getElementById('recommendedStartBtn').onclick = () => startWorkout(recommendedPlan.id);
+        document.getElementById('recommendedOpenBtn').classList.remove('hidden');
+        document.getElementById('recommendedOpenBtn').onclick = () => openPlanDetail(recommendedPlan.id);
+        document.getElementById('recommendedExercisesPreview').innerHTML = recommendedPlan.exercises
+          .slice(0, 4)
+          .map(e => `<span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#0d0f14]/80 border border-slate-700/70 text-slate-300">${e.name}</span>`)
+          .join('');
+      }
+
+      renderDashboardChart();
+    }
+
+    /** Mini grafico volume nella dashboard */
+    function renderDashboardChart() {
+      const ctx = document.getElementById('dashboardVolumeChart').getContext('2d');
+      if (charts.dashVol) charts.dashVol.destroy();
+
+      const recent = [...appState.history]
+        .sort((a, b) => new Date(a.date) - new Date(b.date))
+        .slice(-7);
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+      gradient.addColorStop(0, 'rgba(139, 92, 246, 0.45)');
+      gradient.addColorStop(1, 'rgba(13, 15, 20, 0.0)');
+
+      charts.dashVol = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: recent.map(h => new Date(h.date).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })),
+          datasets: [{
+            label: 'Volume (kg)',
+            data: recent.map(h => h.totalVolume),
+            borderColor: '#8b5cf6',
+            backgroundColor: gradient,
+            borderWidth: 3,
+            fill: true,
+            tension: 0.38,
+            pointBackgroundColor: '#38bdf8',
+            pointBorderColor: '#0d0f14',
+            pointBorderWidth: 2,
+            pointRadius: 4,
+            pointHoverRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#12182b',
+              borderColor: 'rgba(139,92,246,0.4)',
+              borderWidth: 1,
+              titleColor: '#f8fafc',
+              bodyColor: '#cbd5e1',
+              callbacks: {
+                label: (item) => `${item.raw.toLocaleString('it-IT')} kg`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#94a3b8', font: { size: 11 } }
+            },
+            y: {
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: v => `${(v / 1000).toFixed(1)}t`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /** Render elenco schede (solo nome scheda, stile minimale Technogym) */
+    function renderPlans() {
+      const grid = document.getElementById('plansGrid');
+      if (!appState.plans.length) {
+        grid.innerHTML = `
+          <div class="col-span-full tg-card rounded-3xl p-10 text-center">
+            <p class="text-slate-300 font-semibold mb-3">Nessuna scheda presente.</p>
+            <button onclick="openPlanModal()" class="tg-btn-primary px-5 py-2.5 rounded-xl text-sm font-bold text-white">Crea la tua prima scheda</button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = appState.plans.map(plan => `
+        <button type="button" onclick="openPlanDetail('${plan.id}')" class="tg-card tg-card-hover rounded-3xl px-6 py-7 flex items-center justify-between gap-4 text-left w-full group">
+          <span class="text-lg sm:text-xl font-extrabold text-white tracking-tight group-hover:text-violet-300 transition">${plan.name}</span>
+          <i data-lucide="chevron-right" class="w-5 h-5 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-1 transition shrink-0"></i>
+        </button>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    /** Apertura dettaglio singola scheda */
+    function openPlanDetail(planId) {
+      selectedPlanId = planId;
+      switchView('plan-detail');
+    }
+
+    function renderPlanDetail() {
+      const plan = appState.plans.find(p => p.id === selectedPlanId);
+      if (!plan) {
+        switchView('plans');
+        return;
+      }
+
+      document.getElementById('detailPlanName').textContent = plan.name;
+      document.getElementById('detailPlanFocus').textContent = plan.focus || 'Nessuna descrizione.';
+      document.getElementById('detailPlanDuration').textContent = plan.duration;
+      document.getElementById('detailPlanExerciseCount').textContent = plan.exercises.length;
+
+      document.getElementById('detailEditPlanBtn').onclick = () => openPlanModal(plan.id);
+      document.getElementById('detailDeletePlanBtn').onclick = () => {
+        openConfirmModal(
+          'Elimina scheda',
+          `Vuoi eliminare definitivamente "${plan.name}"? Lo storico passato resterà salvato.`,
+          () => {
+            appState.plans = appState.plans.filter(p => p.id !== plan.id);
+            StorageAdapter.save(appState);
+            showToast('Scheda eliminata');
+            switchView('plans');
+          }
+        );
+      };
+      document.getElementById('detailStartWorkoutBtn').onclick = () => startWorkout(plan.id);
+
+      const list = document.getElementById('detailExercisesList');
+      if (!plan.exercises.length) {
+        list.innerHTML = `
+          <div class="tg-card rounded-2xl p-8 text-center">
+            <p class="text-sm text-slate-400 mb-3">Questa scheda non ha ancora esercizi.</p>
+            <button onclick="openExerciseModal()" class="tg-btn-primary px-4 py-2 rounded-xl text-xs font-bold text-white">Aggiungi il primo esercizio</button>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = plan.exercises.map((ex, idx) => `
+        <div class="tg-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="w-8 h-8 rounded-lg bg-[#0d0f14] border border-slate-700/70 text-violet-400 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+              ${idx + 1}
+            </div>
+            <button type="button" onclick="openExerciseMediaModal('${escapeAttr(ex.name)}', '${escapeAttr(ex.muscle)}', '${escapeAttr(ex.notes || '')}')" class="w-20 h-14 rounded-xl bg-[#0d0f14] border border-violet-500/30 hover:border-sky-400/60 flex items-center justify-center shrink-0 overflow-hidden transition group" title="Ingrandisci illustrazione">
+              ${getExerciseSvg(ex.name, ex.muscle)}
+            </button>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-base font-bold text-white">${ex.name}</h4>
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-400">${ex.muscle}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-300">
+                <span class="font-semibold text-white">${ex.sets} × ${ex.reps}</span>
+                ${ex.weight > 0 ? `<span class="text-violet-300 font-semibold">${ex.weight} kg</span>` : ''}
+                <span class="text-slate-400">Rec. ${ex.rest}s</span>
+              </div>
+              ${ex.notes ? `<p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">${ex.notes}</p>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+            <button onclick="openExerciseModal('${ex.id}')" class="tg-btn-ghost p-2 rounded-xl text-slate-300 hover:text-white" title="Modifica esercizio">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteExercise('${ex.id}')" class="p-2 rounded-xl text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 transition" title="Elimina esercizio">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function escapeAttr(str = '') {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    /** Modale Crea / Modifica Scheda */
+    function openPlanModal(planId = null) {
+      const modal = document.getElementById('planModal');
+      const form = document.getElementById('planForm');
+      form.reset();
+
+      if (planId) {
+        const plan = appState.plans.find(p => p.id === planId);
+        if (!plan) return;
+        document.getElementById('planModalTitle').textContent = 'Modifica Scheda';
+        document.getElementById('planIdInput').value = plan.id;
+        document.getElementById('planNameInput').value = plan.name;
+        document.getElementById('planFocusInput').value = plan.focus || '';
+        document.getElementById('planDurationInput').value = plan.duration;
+      } else {
+        document.getElementById('planModalTitle').textContent = 'Nuova Scheda';
+        document.getElementById('planIdInput').value = '';
+        document.getElementById('planDurationInput').value = 60;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closePlanModal() {
+      const modal = document.getElementById('planModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function savePlanFromModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('planIdInput').value;
+      const name = document.getElementById('planNameInput').value.trim();
+      const focus = document.getElementById('planFocusInput').value.trim();
+      const duration = parseInt(document.getElementById('planDurationInput').value, 10) || 60;
+
+      if (id) {
+        const plan = appState.plans.find(p => p.id === id);
+        if (plan) {
+          plan.name = name;
+          plan.focus = focus;
+          plan.duration = duration;
+        }
+        showToast('Scheda aggiornata');
+      } else {
+        appState.plans.push({
+          id: uid('plan'),
+          name,
+          focus,
+          duration,
+          exercises: []
+        });
+        showToast('Nuova scheda creata');
+      }
+
+      StorageAdapter.save(appState);
+      closePlanModal();
+      if (currentView === 'plan-detail') renderPlanDetail();
+      else renderPlans();
+    }
+
+    /** Modale Crea / Modifica Esercizio */
+    function openExerciseModal(exerciseId = null) {
+      const plan = appState.plans.find(p => p.id === selectedPlanId);
+      if (!plan) return;
+      const modal = document.getElementById('exerciseModal');
+      document.getElementById('exerciseForm').reset();
+
+      if (exerciseId) {
+        const ex = plan.exercises.find(x => x.id === exerciseId);
+        if (!ex) return;
+        document.getElementById('exerciseModalTitle').textContent = 'Modifica Esercizio';
+        document.getElementById('exerciseIdInput').value = ex.id;
+        document.getElementById('exNameInput').value = ex.name;
+        document.getElementById('exMuscleInput').value = ex.muscle;
+        document.getElementById('exSetsInput').value = ex.sets;
+        document.getElementById('exRepsInput').value = ex.reps;
+        document.getElementById('exWeightInput').value = ex.weight;
+        document.getElementById('exRestInput').value = ex.rest;
+        document.getElementById('exNotesInput').value = ex.notes || '';
+      } else {
+        document.getElementById('exerciseModalTitle').textContent = 'Aggiungi Esercizio';
+        document.getElementById('exerciseIdInput').value = '';
+      }
+
+      updateExerciseModalThumb();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeExerciseModal() {
+      const modal = document.getElementById('exerciseModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveExerciseFromModal(e) {
+      e.preventDefault();
+      const plan = appState.plans.find(p => p.id === selectedPlanId);
+      if (!plan) return;
+
+      const exId = document.getElementById('exerciseIdInput').value;
+      const payload = {
+        name: document.getElementById('exNameInput').value.trim(),
+        muscle: document.getElementById('exMuscleInput').value,
+        sets: Math.max(1, parseInt(document.getElementById('exSetsInput').value, 10) || 4),
+        reps: document.getElementById('exRepsInput').value.trim() || '10',
+        weight: Math.max(0, parseFloat(document.getElementById('exWeightInput').value) || 0),
+        rest: Math.max(15, parseInt(document.getElementById('exRestInput').value, 10) || 90),
+        notes: document.getElementById('exNotesInput').value.trim()
+      };
+
+      if (exId) {
+        const idx = plan.exercises.findIndex(x => x.id === exId);
+        if (idx >= 0) plan.exercises[idx] = { ...plan.exercises[idx], ...payload };
+        showToast('Esercizio modificato');
+      } else {
+        plan.exercises.push({ id: uid('ex'), ...payload });
+        showToast('Esercizio aggiunto alla scheda');
+      }
+
+      StorageAdapter.save(appState);
+      closeExerciseModal();
+      renderPlanDetail();
+    }
+
+    function deleteExercise(exId) {
+      const plan = appState.plans.find(p => p.id === selectedPlanId);
+      if (!plan) return;
+      const ex = plan.exercises.find(x => x.id === exId);
+      openConfirmModal(
+        'Elimina esercizio',
+        `Rimuovere "${ex ? ex.name : 'questo esercizio'}" dalla scheda?`,
+        () => {
+          plan.exercises = plan.exercises.filter(x => x.id !== exId);
+          StorageAdapter.save(appState);
+          showToast('Esercizio rimosso');
+          renderPlanDetail();
+        }
+      );
+    }
+
+    /** =========================================================================
+     * MODALITÀ ALLENAMENTO ATTIVA + TIMER DI RECUPERO
+     * ========================================================================= */
+    function startWorkout(planId) {
+      const plan = appState.plans.find(p => p.id === planId);
+      if (!plan) return;
+      if (!plan.exercises.length) {
+        showToast('Aggiungi almeno un esercizio prima di iniziare', 'info');
+        openPlanDetail(planId);
+        return;
+      }
+
+      activeWorkout = {
+        planId: plan.id,
+        planName: plan.name,
+        startedAt: Date.now(),
+        exercises: plan.exercises.map(ex => ({
+          id: ex.id,
+          name: ex.name,
+          muscle: ex.muscle,
+          rest: ex.rest,
+          notes: ex.notes || '',
+          sets: Array.from({ length: ex.sets }, (_, idx) => ({
+            reps: parseRepsNumber(ex.reps),
+            weight: Array.isArray(ex.setWeights) && ex.setWeights[idx] !== undefined ? ex.setWeights[idx] : ex.weight,
+            done: false
+          }))
+        }))
+      };
+
+      startElapsedClock();
+      updateActiveWorkoutBanners();
+      switchView('active-workout');
+      showToast(`Allenamento avviato: ${plan.name}`);
+    }
+
+    function openActiveWorkoutView() {
+      if (!activeWorkout) return;
+      switchView('active-workout');
+    }
+
+    function startElapsedClock() {
+      if (activeElapsedInterval) clearInterval(activeElapsedInterval);
+      activeElapsedInterval = setInterval(() => {
+        if (!activeWorkout) return;
+        const sec = Math.floor((Date.now() - activeWorkout.startedAt) / 1000);
+        const formatted = formatMMSS(sec);
+        const el = document.getElementById('activeElapsedClock');
+        const sb = document.getElementById('sidebarTimerText');
+        const mb = document.getElementById('mobileResumeTime');
+        if (el) el.textContent = formatted;
+        if (sb) sb.textContent = formatted;
+        if (mb) mb.textContent = formatted;
+      }, 1000);
+    }
+
+    function updateActiveWorkoutBanners() {
+      const sidebar = document.getElementById('sidebarActiveBanner');
+      const mobileBtn = document.getElementById('mobileResumeBtn');
+      if (activeWorkout) {
+        sidebar.classList.remove('hidden');
+        document.getElementById('sidebarActiveTitle').textContent = activeWorkout.planName;
+        mobileBtn.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('hidden');
+        mobileBtn.classList.add('hidden');
+      }
+    }
+
+    function updateActiveStats() {
+      if (!activeWorkout) return;
+      let doneSets = 0;
+      let totalSets = 0;
+      let liveVol = 0;
+      activeWorkout.exercises.forEach(ex => {
+        ex.sets.forEach(s => {
+          totalSets++;
+          if (s.done) {
+            doneSets++;
+            liveVol += (Number(s.reps) || 0) * (Number(s.weight) || 0);
+          }
+        });
+      });
+      document.getElementById('activeCompletedSetsCount').textContent = `${doneSets}/${totalSets}`;
+      document.getElementById('activeLiveVolume').textContent = Math.round(liveVol).toLocaleString('it-IT');
+    }
+
+    function renderActiveWorkout() {
+      if (!activeWorkout) {
+        switchView('dashboard');
+        return;
+      }
+
+      document.getElementById('activeWorkoutTitle').textContent = activeWorkout.planName;
+      updateActiveStats();
+
+      const container = document.getElementById('activeExercisesContainer');
+      container.innerHTML = activeWorkout.exercises.map((ex, exIdx) => `
+        <div class="tg-card rounded-3xl p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="openExerciseMediaModal('${escapeAttr(ex.name)}', '${escapeAttr(ex.muscle)}', '${escapeAttr(ex.notes || '')}')" class="w-16 h-12 rounded-xl bg-[#0d0f14] border border-violet-500/30 hover:border-sky-400/60 flex items-center justify-center shrink-0 overflow-hidden transition" title="Ingrandisci illustrazione">
+                ${getExerciseSvg(ex.name, ex.muscle)}
+              </button>
+              <div class="min-w-0">
+                <h3 class="text-base font-bold text-white truncate">${ex.name}</h3>
+                <p class="text-[11px] text-slate-400 truncate">${ex.muscle} • Recupero: ${ex.rest}s${ex.notes ? ` • ${ex.notes}` : ''}</p>
+              </div>
+            </div>
+            <button onclick="setRestPreset(${ex.rest}, true)" class="tg-btn-ghost px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-sky-400 flex items-center gap-1 shrink-0">
+              <i data-lucide="timer" class="w-3.5 h-3.5"></i> ${ex.rest}s
+            </button>
+          </div>
+          <div class="space-y-2">
+            <div class="grid grid-cols-12 text-[10px] font-bold uppercase tracking-wider text-slate-500 px-2">
+              <span class="col-span-2">Serie</span>
+              <span class="col-span-4 text-center">Carico (kg)</span>
+              <span class="col-span-3 text-center">Rip</span>
+              <span class="col-span-3 text-right">Fatto</span>
+            </div>
+            ${ex.sets.map((s, sIdx) => `
+              <div class="grid grid-cols-12 items-center gap-2 p-2 rounded-xl border transition ${s.done ? 'bg-violet-950/40 border-violet-500/40' : 'bg-[#0d0f14]/80 border-slate-800/80'}">
+                <span class="col-span-2 text-xs font-extrabold ${s.done ? 'text-violet-300' : 'text-slate-400'}">#${sIdx + 1}</span>
+                <div class="col-span-4">
+                  <input type="number" step="0.5" min="0" value="${s.weight}" onchange="updateSetField(${exIdx}, ${sIdx}, 'weight', this.value)" class="tg-input w-full text-center text-xs font-bold py-1.5 rounded-lg" />
+                </div>
+                <div class="col-span-3">
+                  <input type="number" min="1" value="${s.reps}" onchange="updateSetField(${exIdx}, ${sIdx}, 'reps', this.value)" class="tg-input w-full text-center text-xs font-bold py-1.5 rounded-lg" />
+                </div>
+                <div class="col-span-3 flex justify-end">
+                  <button onclick="toggleSetDone(${exIdx}, ${sIdx})" class="w-9 h-9 rounded-xl flex items-center justify-center transition ${s.done ? 'bg-gradient-to-br from-violet-600 to-sky-500 text-white shadow-lg shadow-violet-900/50' : 'bg-slate-800/80 text-slate-500 hover:text-white border border-slate-700'}">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function updateSetField(exIdx, sIdx, field, value) {
+      if (!activeWorkout) return;
+      activeWorkout.exercises[exIdx].sets[sIdx][field] = parseFloat(value) || 0;
+      updateActiveStats();
+    }
+
+    function toggleSetDone(exIdx, sIdx) {
+      if (!activeWorkout) return;
+      const setObj = activeWorkout.exercises[exIdx].sets[sIdx];
+      setObj.done = !setObj.done;
+      if (setObj.done) {
+        // Avvia automaticamente il timer di recupero consigliato dell'esercizio
+        setRestPreset(activeWorkout.exercises[exIdx].rest, true);
+      }
+      renderActiveWorkout();
+    }
+
+    function cancelActiveWorkout() {
+      openConfirmModal(
+        'Annulla sessione',
+        'Vuoi annullare l\'allenamento in corso? I progressi non salvati andranno persi.',
+        () => {
+          activeWorkout = null;
+          clearInterval(activeElapsedInterval);
+          resetRestTimer();
+          updateActiveWorkoutBanners();
+          switchView('dashboard');
+          showToast('Sessione annullata', 'info');
+        }
+      );
+    }
+
+    function finishAndSaveWorkout() {
+      if (!activeWorkout) return;
+      const recordedExercises = [];
+      let totalVolume = 0;
+      let totalSets = 0;
+
+      activeWorkout.exercises.forEach(ex => {
+        const doneSets = ex.sets.filter(s => s.done).map(s => ({
+          reps: Number(s.reps) || 0,
+          weight: Number(s.weight) || 0
+        }));
+        if (doneSets.length) {
+          recordedExercises.push({
+            name: ex.name,
+            muscle: ex.muscle,
+            sets: doneSets
+          });
+          doneSets.forEach(s => {
+            totalSets++;
+            totalVolume += s.reps * s.weight;
+          });
+        }
+      });
+
+      if (!totalSets) {
+        showToast('Spunta almeno una serie completata prima di salvare', 'info');
+        return;
+      }
+
+      const durationMinutes = Math.max(1, Math.round((Date.now() - activeWorkout.startedAt) / 60000));
+      appState.history.push({
+        id: uid('hist'),
+        date: new Date().toISOString(),
+        planId: activeWorkout.planId,
+        planName: activeWorkout.planName,
+        durationMinutes,
+        totalVolume: Math.round(totalVolume),
+        totalSets,
+        exercises: recordedExercises
+      });
+
+      StorageAdapter.save(appState);
+      activeWorkout = null;
+      clearInterval(activeElapsedInterval);
+      resetRestTimer();
+      updateActiveWorkoutBanners();
+      showToast('Allenamento salvato nello storico!');
+      switchView('analytics');
+    }
+
+    // Funzioni Timer Recupero
+    function updateRestDisplay() {
+      document.getElementById('restTimerDisplay').textContent = formatMMSS(restRemaining);
+    }
+
+    function setRestPreset(seconds, autoStart = false) {
+      restRemaining = seconds;
+      updateRestDisplay();
+      if (autoStart) {
+        restRunning = false;
+        toggleRestTimer();
+      }
+    }
+
+    function toggleRestTimer() {
+      const btn = document.getElementById('restToggleBtn');
+      const status = document.getElementById('restTimerStatus');
+      if (restRunning) {
+        clearInterval(restInterval);
+        restRunning = false;
+        btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Riprendi</span>`;
+        status.textContent = 'Timer in pausa';
+      } else {
+        if (restRemaining <= 0) restRemaining = 90;
+        restRunning = true;
+        btn.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i><span>Pausa</span>`;
+        status.textContent = 'Recupero in corso...';
+        restInterval = setInterval(() => {
+          restRemaining--;
+          updateRestDisplay();
+          if (restRemaining <= 0) {
+            clearInterval(restInterval);
+            restRunning = false;
+            btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Avvia</span>`;
+            status.textContent = 'Recupero terminato!';
+            playBeep();
+            showToast('Recupero terminato! Pronto per la prossima serie', 'info');
+          }
+        }, 1000);
+      }
+      lucide.createIcons();
+    }
+
+    function resetRestTimer() {
+      clearInterval(restInterval);
+      restRunning = false;
+      restRemaining = 90;
+      updateRestDisplay();
+      const btn = document.getElementById('restToggleBtn');
+      const status = document.getElementById('restTimerStatus');
+      if (btn) btn.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Avvia</span>`;
+      if (status) status.textContent = 'Pronto all\'avvio o parte spuntando una serie';
+      lucide.createIcons();
+    }
+
+    /** =========================================================================
+     * MONITORAGGIO, GRAFICI & STORICO
+     * ========================================================================= */
+    function renderAnalytics() {
+      document.getElementById('analyticsSessionsBadge').textContent = `${appState.history.length} sessioni`;
+      renderAnalyticsVolumeChart();
+      populateExerciseSelect();
+      renderExerciseProgressChart();
+      renderMuscleChart();
+      renderHistoryList();
+    }
+
+    function renderAnalyticsVolumeChart() {
+      const ctx = document.getElementById('analyticsVolumeChart').getContext('2d');
+      if (charts.analyticsVol) charts.analyticsVol.destroy();
+
+      const sorted = [...appState.history].sort((a, b) => new Date(a.date) - new Date(b.date));
+      const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+      gradient.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+      gradient.addColorStop(0.6, 'rgba(124, 58, 237, 0.25)');
+      gradient.addColorStop(1, 'rgba(13, 15, 20, 0)');
+
+      charts.analyticsVol = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: sorted.map(h => new Date(h.date).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' })),
+          datasets: [{
+            label: 'Volume Totale (kg)',
+            data: sorted.map(h => h.totalVolume),
+            borderColor: '#38bdf8',
+            backgroundColor: gradient,
+            borderWidth: 3,
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: '#8b5cf6',
+            pointBorderColor: '#0d0f14',
+            pointBorderWidth: 2,
+            pointRadius: 5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#12182b',
+              borderColor: 'rgba(56,189,248,0.4)',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => `${ctx.raw.toLocaleString('it-IT')} kg`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+            y: {
+              grid: { color: 'rgba(148,163,184,0.08)' },
+              ticks: { color: '#94a3b8', callback: v => `${v.toLocaleString('it-IT')} kg` }
+            }
+          }
+        }
+      });
+    }
+
+    function populateExerciseSelect() {
+      const select = document.getElementById('exerciseSelectChart');
+      const prev = select.value;
+      const names = new Set();
+      appState.history.forEach(h => (h.exercises || []).forEach(e => names.add(e.name)));
+      const list = Array.from(names).sort();
+      select.innerHTML = list.length
+        ? list.map(n => `<option value="${n}">${n}</option>`).join('')
+        : `<option value="">Nessun dato disponibile</option>`;
+      if (prev && list.includes(prev)) select.value = prev;
+    }
+
+    function renderExerciseProgressChart() {
+      const selectedEx = document.getElementById('exerciseSelectChart').value;
+      const ctx = document.getElementById('analyticsExerciseChart').getContext('2d');
+      if (charts.analyticsEx) charts.analyticsEx.destroy();
+
+      const points = [];
+      const sorted = [...appState.history].sort((a, b) => new Date(a.date) - new Date(b.date));
+      sorted.forEach(h => {
+        const match = (h.exercises || []).find(e => e.name === selectedEx);
+        if (match && match.sets.length) {
+          const maxW = Math.max(...match.sets.map(s => Number(s.weight) || 0));
+          const max1RM = Math.max(...match.sets.map(s => estimate1RM(Number(s.weight) || 0, Number(s.reps) || 1)));
+          points.push({
+            label: new Date(h.date).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' }),
+            maxW,
+            max1RM
+          });
+        }
+      });
+
+      charts.analyticsEx = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: points.map(p => p.label),
+          datasets: [
+            {
+              label: 'Carico Max (kg)',
+              data: points.map(p => p.maxW),
+              borderColor: '#8b5cf6',
+              backgroundColor: '#8b5cf6',
+              borderWidth: 2.5,
+              tension: 0.3,
+              pointRadius: 4
+            },
+            {
+              label: '1RM Stimato (kg)',
+              data: points.map(p => p.max1RM),
+              borderColor: '#38bdf8',
+              backgroundColor: '#38bdf8',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              tension: 0.3,
+              pointRadius: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } } },
+            tooltip: { backgroundColor: '#12182b', borderColor: 'rgba(139,92,246,0.4)', borderWidth: 1 }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+            y: { grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#94a3b8' } }
+          }
+        }
+      });
+    }
+
+    function renderMuscleChart() {
+      const ctx = document.getElementById('analyticsMuscleChart').getContext('2d');
+      if (charts.analyticsMuscle) charts.analyticsMuscle.destroy();
+
+      const totals = {};
+      appState.history.forEach(h => {
+        (h.exercises || []).forEach(e => {
+          totals[e.muscle] = (totals[e.muscle] || 0) + (e.sets ? e.sets.length : 0);
+        });
+      });
+
+      const labels = Object.keys(totals);
+      const values = Object.values(totals);
+      const palette = ['#7c3aed', '#38bdf8', '#6366f1', '#a855f7', '#0ea5e9', '#4f46e5', '#818cf8'];
+
+      charts.analyticsMuscle = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: palette.slice(0, labels.length),
+            borderColor: '#141720',
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'right',
+              labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: '#12182b',
+              callbacks: { label: (item) => `${item.label}: ${item.raw} serie` }
+            }
+          }
+        }
+      });
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyListContainer');
+      const sorted = [...appState.history].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      if (!sorted.length) {
+        container.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Nessun allenamento salvato nello storico.</p>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map(h => `
+        <div class="rounded-2xl bg-[#0d0f14]/75 border border-slate-800/90 overflow-hidden">
+          <div onclick="toggleHistoryDetail('${h.id}')" class="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 cursor-pointer hover:bg-slate-900/60 transition">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-white">${h.planName}</span>
+                <span class="text-[11px] font-semibold text-violet-400 bg-violet-500/10 px-2 py-0.5 rounded-md">${formatDateIT(h.date)}</span>
+              </div>
+              <div class="flex items-center gap-3 text-xs text-slate-400 mt-1">
+                <span>${h.durationMinutes || 0} min</span>
+                <span>•</span>
+                <span>${h.totalSets || 0} serie</span>
+                <span>•</span>
+                <span class="text-sky-400 font-semibold">${(h.totalVolume || 0).toLocaleString('it-IT')} kg</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <button onclick="event.stopPropagation(); deleteHistoryRecord('${h.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition" title="Elimina record">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+              <i data-lucide="chevron-down" id="chev_${h.id}" class="w-4 h-4 text-slate-400 transition-transform"></i>
+            </div>
+          </div>
+          <div id="detail_${h.id}" class="hidden px-4 pb-4 pt-1 border-t border-slate-800/70 space-y-2">
+            ${(h.exercises || []).map(ex => `
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs py-1">
+                <span class="font-semibold text-slate-200">${ex.name} <span class="text-slate-500">(${ex.muscle})</span></span>
+                <span class="text-slate-400">${ex.sets.map(s => `${s.reps}×${s.weight}kg`).join('  •  ')}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function toggleHistoryDetail(id) {
+      const el = document.getElementById(`detail_${id}`);
+      const chev = document.getElementById(`chev_${id}`);
+      if (!el) return;
+      const isHidden = el.classList.contains('hidden');
+      el.classList.toggle('hidden', !isHidden);
+      if (chev) chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    function deleteHistoryRecord(id) {
+      openConfirmModal(
+        'Elimina sessione',
+        'Vuoi eliminare questo allenamento dallo storico? I grafici verranno ricalcolati.',
+        () => {
+          appState.history = appState.history.filter(h => h.id !== id);
+          StorageAdapter.save(appState);
+          showToast('Record rimosso dallo storico');
+          renderAnalytics();
+        }
+      );
+    }
+
+    /** =========================================================================
+     * IMPOSTAZIONI & BACKUP JSON
+     * ========================================================================= */
+    function renderSettings() {
+      document.getElementById('settingsWeeklyGoal').textContent = appState.settings.weeklyGoal || 4;
+    }
+
+    function changeWeeklyGoal(delta) {
+      const next = Math.min(7, Math.max(1, (appState.settings.weeklyGoal || 4) + delta));
+      appState.settings.weeklyGoal = next;
+      StorageAdapter.save(appState);
+      renderSettings();
+      showToast(`Obiettivo settimanale impostato a ${next} allenamenti`);
+    }
+
+    function exportDataJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nexgym-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON scaricato con successo');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!parsed.plans || !Array.isArray(parsed.plans)) {
+            throw new Error('Formato non valido');
+          }
+          appState = {
+            settings: parsed.settings || { weeklyGoal: 4 },
+            plans: parsed.plans,
+            history: Array.isArray(parsed.history) ? parsed.history : []
+          };
+          StorageAdapter.save(appState);
+          showToast('Dati importati correttamente!');
+          switchView('dashboard');
+        } catch (err) {
+          showToast('File JSON non valido', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function confirmResetDemoData() {
+      openConfirmModal(
+        'Ripristina dati di esempio',
+        'Tutti i tuoi dati locali attuali verranno sostituiti dalle 3 schede e dallo storico demo.',
+        () => {
+          appState = createDefaultData();
+          StorageAdapter.save(appState);
+          showToast('Dati di esempio ripristinati');
+          switchView('dashboard');
+        }
+      );
+    }
+
+    // Inizializzazione all'avvio
+    window.addEventListener('DOMContentLoaded', () => {
+      switchView('dashboard');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
